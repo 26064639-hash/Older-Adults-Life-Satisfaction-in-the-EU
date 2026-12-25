@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EU Older Adults' Satisfaction Dashboard</title>
+<meta name="claude:search" content="Interactive dashboard on life satisfaction of older adults in EU countries, with a country bar chart, filters and a table of paired comparisons based on Eurostat data.">
+<style>
+:root{--bg:#f4f7f8;--card:#fff;--ink:#18323d;--muted:#647780;--line:#dce6e9;--teal:#174b5a;--teal2:#2f7d8e;--orange:#e18a36;--red:#a8483f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Arial,Helvetica,sans-serif}
+header{padding:28px 34px;background:linear-gradient(135deg,#123f4d,#277080);color:#fff}header h1{margin:0 0 7px;font-size:27px}header p{margin:3px 0;color:#dcebed;max-width:950px}
+main{max-width:1240px;margin:22px auto 36px;padding:0 22px}.panel,.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #173b4610}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:17px;margin-bottom:16px}label{display:block;font-size:12px;font-weight:700;color:#3d5661;margin-bottom:6px}select{width:100%;border:1px solid #c8d5da;border-radius:9px;padding:9px 10px;background:#fff;color:var(--ink);font:inherit}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}.kpi{padding:18px}.kpi .label{font-size:12px;color:var(--muted);font-weight:700}.kpi .value{font-size:31px;line-height:1.15;font-weight:800;color:var(--teal);margin:5px 0}.kpi .sub{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}.panel{padding:20px}.panel h2{font-size:18px;margin:0 0 5px}.panel p{color:var(--muted);font-size:13px;margin:0 0 14px}.chart-wrap{overflow-x:auto}.chart{min-width:720px}.chart svg{width:100%;height:auto;display:block}.bar-label,.tick{font-size:11px;fill:#526872}.bar-label{font-weight:700}.gridline{stroke:#e7eef0}.axis{stroke:#9aabb3}.tooltip{position:fixed;pointer-events:none;background:#17323d;color:#fff;padding:8px 10px;border-radius:8px;font-size:12px;opacity:0;z-index:10}
+.metric{padding:14px;border-radius:12px;background:#f0f6f7;margin-bottom:12px}.metric .big{font-size:24px;font-weight:800;color:var(--teal)}.metric .small{font-size:12px;color:var(--muted)}.pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}.sig{background:#e4f3ee;color:#176b55}.ns{background:#eef1f2;color:#697980}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#eef4f5;color:#294651}td.num,th.num{text-align:right}.table-scroll{overflow:auto;margin-top:16px}
+.note{margin-top:16px;border-left:4px solid var(--orange);background:#fff7ed;padding:13px 15px;border-radius:0 10px 10px 0;color:#5b4027;font-size:13px}footer{color:var(--muted);font-size:12px;margin-top:16px}
+@media(max-width:900px){.filters,.kpis,.grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}@media(max-width:560px){.filters,.kpis{grid-template-columns:1fr}header{padding:22px}main{padding:0 12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Life Satisfaction among Older Adults in the EU</h1>
+  <p>Simple interactive dashboard with key indicators, country chart and paired comparisons. Values are unweighted country means, not individual responses.</p>
+  <p><strong>Source:</strong> Eurostat (2026b), ilc_pw01b custom extract; group analysis.</p>
+</header>
+<main>
+  <section class="panel filters" aria-label="Filters">
+    <div><label for="country">Country</label><select id="country"><option value="ALL">All 26 countries</option></select></div>
+    <div><label for="domain">Domain</label><select id="domain"><option>Financial situation</option><option>Personal relationships</option><option>Time use</option></select></div>
+    <div><label for="comparison">Comparison</label><select id="comparison"></select></div>
+    <div><label for="year">Year view</label><select id="year"><option value="2022">2022 country values</option><option value="2018">2018–2022 change</option></select></div>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">Countries shown</div><div class="value" id="kCount">26</div><div class="sub" id="kCountSub">2022 financial satisfaction</div></div>
+    <div class="kpi"><div class="label">Selected mean</div><div class="value" id="kMean">6.55</div><div class="sub" id="kMeanSub">Financial situation</div></div>
+    <div class="kpi"><div class="label">Country range</div><div class="value" id="kRange">4.2–8.2</div><div class="sub" id="kRangeSub">Bulgaria to Denmark/Sweden</div></div>
+    <div class="kpi"><div class="label">Significant tests</div><div class="value" id="kSig">8 / 15</div><div class="sub">Holm p &lt; 0.05</div></div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <h2 id="chartTitle">Financial satisfaction by country, 2022</h2>
+      <p id="chartSub">The dashed line marks the unweighted mean. Hover over a bar for details.</p>
+      <div class="chart-wrap"><div class="chart" id="chart"></div></div>
+    </div>
+    <div class="panel">
+      <h2>Selected comparison</h2>
+      <p id="compTitle">Financial situation: 65+ vs 50–64</p>
+      <div class="metric"><div class="small">Mean A</div><div class="big" id="meanA">6.55</div></div>
+      <div class="metric"><div class="small">Mean B</div><div class="big" id="meanB">6.40</div></div>
+      <div class="metric"><div class="small">Difference and test</div><div class="big" id="diff">+0.15</div><div class="small" id="test">t(25)=2.05; Holm p=0.307; dz=0.40</div></div>
+      <span class="pill ns" id="sigPill">Not significant</span>
+    </div>
+  </section>
+
+  <section class="panel table-scroll">
+    <h2>Paired comparison table</h2>
+    <p>Positive differences indicate that group A scored higher than group B.</p>
+    <table><thead><tr><th>Domain</th><th>Comparison</th><th class="num">Mean A</th><th class="num">Mean B</th><th class="num">Diff.</th><th class="num">t(25)</th><th class="num">Holm p</th><th class="num">dz</th></tr></thead><tbody id="tbody"></tbody></table>
+  </section>
+
+  <div class="note"><strong>Data scope:</strong> The available extract contains 2022 country-level financial-satisfaction values and 15 published paired comparisons. It does not contain a complete country-by-age-by-sex-by-education-by-year table, so unsupported country-level subgroup estimates are not generated.</div>
+  <footer>Eurostat (2026b), ilc_pw01b custom extract; group analysis. Country averages describe countries, not individuals, and do not establish causality.</footer>
+</main>
+<div class="tooltip" id="tip"></div>
+<script>
+const DATA={countries:[["Bulgaria",4.2],["Greece",4.9],["Croatia",5.3],["Slovakia",5.5],["Latvia",5.7],["Estonia",5.8],["Portugal",5.8],["Hungary",5.8],["Lithuania",6.1],["Poland",6.2],["Spain",6.4],["France",6.5],["Romania",6.6],["Italy",6.6],["Cyprus",6.6],["Slovenia",6.6],["Czechia",6.7],["Malta",6.8],["Belgium",7.3],["Ireland",7.4],["Austria",7.6],["Netherlands",7.7],["Luxembourg",7.8],["Finland",8.1],["Denmark",8.2],["Sweden",8.2]],comparisons:[{d:"Financial situation",c:"Male vs female",a:6.67,b:6.46,diff:.22,t:5.94,p:"<0.001",dz:1.17},{d:"Financial situation",c:"Tertiary vs low education",a:7.28,b:6.10,diff:1.18,t:11.53,p:"<0.001",dz:2.26},{d:"Financial situation",c:"65+ vs 50–64",a:6.55,b:6.40,diff:.15,t:2.05,p:"0.307",dz:.40},{d:"Financial situation",c:"65–74 vs 75+",a:6.54,b:6.57,diff:-.03,t:-.70,p:"1.000",dz:-.14},{d:"Financial situation",c:"2022 vs 2018",a:6.55,b:6.31,diff:.25,t:3.38,p:"0.021",dz:.66},{d:"Personal relationships",c:"Male vs female",a:7.87,b:7.98,diff:-.10,t:-3.45,p:"0.020",dz:-.68},{d:"Personal relationships",c:"Tertiary vs low education",a:8.13,b:7.79,diff:.34,t:5.09,p:"<0.001",dz:1.00},{d:"Personal relationships",c:"65+ vs 50–64",a:7.93,b:7.83,diff:.10,t:1.82,p:"0.402",dz:.36},{d:"Personal relationships",c:"65–74 vs 75+",a:7.95,b:7.92,diff:.03,t:.93,p:"1.000",dz:.18},{d:"Personal relationships",c:"2022 vs 2018",a:7.93,b:8.04,diff:-.11,t:-2.21,p:"0.253",dz:-.43},{d:"Time use",c:"Male vs female",a:7.74,b:7.66,diff:.08,t:1.82,p:"0.402",dz:.36},{d:"Time use",c:"Tertiary vs low education",a:7.91,b:7.53,diff:.38,t:5.55,p:"<0.001",dz:1.09},{d:"Time use",c:"65+ vs 50–64",a:7.70,b:6.75,diff:.95,t:10.01,p:"<0.001",dz:1.96},{d:"Time use",c:"65–74 vs 75+",a:7.71,b:7.70,diff:.02,t:.43,p:"1.000",dz:.08},{d:"Time use",c:"2022 vs 2018",a:7.70,b:7.54,diff:.16,t:2.34,p:"0.221",dz:.46}]};
+const $=id=>document.getElementById(id),fmt=x=>(x>=0?"+":"")+x.toFixed(2),pNum=p=>p.startsWith("<")?0:parseFloat(p),sig=r=>pNum(r.p)<.05;
+const country=$("country");DATA.countries.forEach(([n])=>{const o=document.createElement("option");o.textContent=n;country.appendChild(o)});
+function rows(){return DATA.comparisons.filter(r=>r.d===$("domain").value)}
+function fillComparisons(){const sel=$("comparison");sel.innerHTML="";rows().forEach(r=>{const o=document.createElement("option");o.textContent=r.c;sel.appendChild(o)});sel.value="65+ vs 50–64";if(![...sel.options].some(o=>o.value===sel.value))sel.selectedIndex=0}
+function renderChart(){
+ const all=DATA.countries.filter(([n])=>$("country").value==="ALL"||n===$("country").value);const vals=all.map(d=>d[1]),mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+ $("chartTitle").textContent=$("year").value==="2022"?`Financial satisfaction by country, 2022`:"2018–2022 change in financial satisfaction";
+ $("chartSub").textContent=$("year").value==="2022"?"The dashed line marks the unweighted mean. Hover over a bar for details.":"The available country table contains 2022 values only; the change is shown in the selected comparison and table.";
+ const W=Math.max(720,all.length*32),H=420,L=52,R=16,T=24,B=112,plot=H-T-B,max=10,bw=Math.min(27,(W-L-R)/all.length*.68),gap=(W-L-R)/all.length;let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+ for(let y=0;y<=10;y+=2){const yy=T+plot*(1-y/max);s+=`<line class="gridline" x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}"/><text class="tick" x="${L-8}" y="${yy+4}" text-anchor="end">${y}</text>`}
+ const my=T+plot*(1-mean/max);s+=`<line x1="${L}" x2="${W-R}" y1="${my}" y2="${my}" stroke="#a8483f" stroke-width="2" stroke-dasharray="7 5"/><text x="${W-R}" y="${my-7}" text-anchor="end" fill="#a8483f" font-size="12" font-weight="700">Mean ${mean.toFixed(2)}</text>`;
+ all.forEach(([n,v],i)=>{const x=L+i*gap+(gap-bw)/2,h=plot*v/max,y=T+plot-h,c=v>=mean?"#174b5a":"#e18a36";s+=`<rect class="bar" data-n="${n}" data-v="${v}" x="${x}" y="${y}" width="${bw}" height="${h}" rx="3" fill="${c}"/><text class="bar-label" x="${x+bw/2}" y="${y-6}" text-anchor="middle">${v.toFixed(1)}</text><text class="tick" transform="translate(${x+bw/2},${H-B+14}) rotate(-45)" text-anchor="end">${n}</text>`});
+ $("chart").innerHTML=s+"</svg>";document.querySelectorAll(".bar").forEach(b=>b.onmousemove=e=>{const t=$("tip");t.style.opacity=1;t.style.left=e.clientX+12+"px";t.style.top=e.clientY+12+"px";t.innerHTML=`<strong>${b.dataset.n}</strong><br>Financial satisfaction: ${b.dataset.v}`});document.querySelectorAll(".bar").forEach(b=>b.onmouseleave=()=>$("tip").style.opacity=0);
+ $("kCount").textContent=all.length;$("kCountSub").textContent=$("year").value==="2022"?"2022 financial satisfaction":"Country values available for 2022";$("kMean").textContent=mean.toFixed(2);$("kMeanSub").textContent="Financial satisfaction, 2022";
+ const mn=Math.min(...vals),mx=Math.max(...vals);$("kRange").textContent=`${mn.toFixed(1)}–${mx.toFixed(1)}`;$("kRangeSub").textContent=all.filter(d=>d[1]===mn).map(d=>d[0]).join(", ")+" to "+all.filter(d=>d[1]===mx).map(d=>d[0]).join(", ");
+}
+function renderComparison(){const r=rows().find(x=>x.c===$("comparison").value)||rows()[0];$("compTitle").textContent=`${r.d}: ${r.c}`;$("meanA").textContent=r.a.toFixed(2);$("meanB").textContent=r.b.toFixed(2);$("diff").textContent=fmt(r.diff);$("test").textContent=`t(25)=${r.t.toFixed(2)}; Holm p=${r.p}; dz=${r.dz.toFixed(2)}`;const p=$("sigPill");p.textContent=sig(r)?"Significant":"Not significant";p.className="pill "+(sig(r)?"sig":"ns");
+ $("tbody").innerHTML=rows().map(x=>`<tr><td>${x.d}</td><td>${x.c}</td><td class="num">${x.a.toFixed(2)}</td><td class="num">${x.b.toFixed(2)}</td><td class="num">${fmt(x.diff)}</td><td class="num">${x.t.toFixed(2)}</td><td class="num">${x.p}</td><td class="num">${x.dz.toFixed(2)}</td></tr>`).join("");
+ const n=DATA.comparisons.filter(sig).length;$("kSig").textContent=`${n} / 15`;}
+function render(){renderChart();renderComparison()}
+["country","domain","comparison","year"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="domain")fillComparisons();render()}));fillComparisons();render();
+</script>
+</body>
+</html>
